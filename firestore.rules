@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'haveligamingcafe@gmail.com';
+    }
+
+    function isStaffAdmin() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || isStaffAdmin();
+    }
+
+    function isValidStation(stationId) {
+      return stationId in ['ps5-43', 'ps5-55', 'steering-wheel', 'carrom'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['pending', 'confirmed', 'active', 'completed', 'cancelled'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidFoodList(listVal) {
+      return listVal is list && listVal.size() <= 15 && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 120));
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'bookingRef', 'slotId', 'customerName', 'customerPhone',
+        'stationId', 'stationLabel', 'players', 'date', 'startTime',
+        'startMinutes', 'durationHours', 'endMinutes', 'dayRateType',
+        'gamingTotal', 'foodOrder', 'foodTotal', 'grandTotal',
+        'notes', 'status', 'source', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'bookingRef', 'slotId', 'customerName', 'customerPhone',
+        'stationId', 'stationLabel', 'players', 'date', 'startTime',
+        'startMinutes', 'durationHours', 'endMinutes', 'dayRateType',
+        'gamingTotal', 'foodOrder', 'foodTotal', 'grandTotal',
+        'notes', 'status', 'source', 'createdAt', 'updatedAt'
+      ])
+      && data.bookingRef is string && data.bookingRef.size() >= 4 && data.bookingRef.size() <= 20 && data.bookingRef.matches('^HVL-[0-9]{4,6}$')
+      && isValidId(data.slotId)
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 60
+      && data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 16 && data.customerPhone.matches('^[0-9+\\-\\s]{10,16}$')
+      && isValidStation(data.stationId)
+      && data.stationLabel is string && data.stationLabel.size() >= 3 && data.stationLabel.size() <= 40
+      && data.players is int && data.players >= 1 && data.players <= 4
+      && isValidDateStr(data.date)
+      && data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+      && data.startMinutes is int && data.startMinutes >= 0 && data.startMinutes <= 1410
+      && (data.durationHours is int || data.durationHours is float) && data.durationHours >= 0.5 && data.durationHours <= 8
+      && data.endMinutes is int && data.endMinutes > data.startMinutes && data.endMinutes <= 1920
+      && data.dayRateType in ['weekday', 'weekend']
+      && (data.gamingTotal is int || data.gamingTotal is float) && data.gamingTotal >= 0 && data.gamingTotal <= 20000
+      && isValidFoodList(data.foodOrder)
+      && (data.foodTotal is int || data.foodTotal is float) && data.foodTotal >= 0 && data.foodTotal <= 20000
+      && (data.grandTotal is int || data.grandTotal is float) && data.grandTotal >= 0 && data.grandTotal <= 40000
+      && data.notes is string && data.notes.size() <= 250
+      && isValidStatus(data.status)
+      && data.source in ['web', 'walkin']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSlot(data) {
+      return data.keys().hasAll([
+        'date', 'stationId', 'startMinutes', 'durationHours',
+        'endMinutes', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'date', 'stationId', 'startMinutes', 'durationHours',
+        'endMinutes', 'status', 'createdAt', 'updatedAt'
+      ])
+      && isValidDateStr(data.date)
+      && isValidStation(data.stationId)
+      && data.startMinutes is int && data.startMinutes >= 0 && data.startMinutes <= 1410
+      && (data.durationHours is int || data.durationHours is float) && data.durationHours >= 0.5 && data.durationHours <= 8
+      && data.endMinutes is int && data.endMinutes > data.startMinutes && data.endMinutes <= 1920
+      && isValidStatus(data.status)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isOwner();
+      allow list: if isOwner();
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().slotId == bookingId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner() && incoming().source in ['web', 'walkin'])
+          || (incoming().status == 'pending' && incoming().source == 'web')
+        )
+        && existsAfter(/databases/$(database)/documents/publicSlots/$(bookingId));
+      allow update: if isValidId(bookingId)
+        && isOwner()
+        && isValidBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().slotId == existing().slotId
+        && incoming().bookingRef == existing().bookingRef
+        && incoming().source == existing().source
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'updatedAt', 'notes', 'customerName', 'customerPhone',
+          'date', 'startTime', 'startMinutes', 'durationHours', 'endMinutes',
+          'stationId', 'stationLabel', 'players', 'dayRateType',
+          'gamingTotal', 'foodOrder', 'foodTotal', 'grandTotal'
+        ]);
+      allow delete: if isValidId(bookingId) && isOwner();
+    }
+
+    match /publicSlots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if resource.data.date is string;
+      allow create: if isValidId(slotId)
+        && isValidPublicSlot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isOwner()
+          || (
+            incoming().status == 'pending'
+            && existsAfter(/databases/$(database)/documents/bookings/$(slotId))
+          )
+        );
+      allow update: if isValidId(slotId)
+        && isOwner()
+        && isValidPublicSlot(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'updatedAt', 'date', 'stationId',
+          'startMinutes', 'durationHours', 'endMinutes'
+        ]);
+      allow delete: if isValidId(slotId) && isOwner();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isOwner();
+      allow create, update: if isValidId(adminId)
+        && isBootstrappedOwner()
+        && incoming().keys().hasAll(['email', 'label', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'label', 'createdAt'])
+        && incoming().email is string && incoming().email.size() <= 120
+        && incoming().label is string && incoming().label.size() <= 60
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(adminId) && isBootstrappedOwner();
+    }
+
+    match /cafeConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if resource.data.instagramHandle is string;
+      allow create, update: if isValidId(configId)
+        && isOwner()
+        && incoming().keys().hasAll(['instagramHandle', 'instagramUrl', 'openHoursText', 'announcement', 'updatedAt'])
+        && incoming().keys().hasOnly(['instagramHandle', 'instagramUrl', 'openHoursText', 'announcement', 'updatedAt'])
+        && incoming().instagramHandle is string && incoming().instagramHandle.size() >= 2 && incoming().instagramHandle.size() <= 60
+        && incoming().instagramUrl is string && incoming().instagramUrl.size() >= 10 && incoming().instagramUrl.size() <= 200
+        && incoming().openHoursText is string && incoming().openHoursText.size() >= 4 && incoming().openHoursText.size() <= 80
+        && incoming().announcement is string && incoming().announcement.size() <= 160
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

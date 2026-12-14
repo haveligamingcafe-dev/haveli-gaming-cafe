@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "Private customer slot booking record visible exclusively to the cafe owner on the Owner Laptop Console.",
+      "type": "object",
+      "properties": {
+        "bookingRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^HVL-[0-9]{4,6}$",
+          "description": "Human-readable booking reference code."
+        },
+        "slotId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Matching publicSlots document ID."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Customer full name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9+\\-\\s]{10,16}$",
+          "description": "Customer contact phone number."
+        },
+        "stationId": {
+          "type": "string",
+          "enum": ["ps5-43", "ps5-55", "steering-wheel", "carrom"],
+          "description": "Selected gaming station identifier."
+        },
+        "stationLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Human-readable station name."
+        },
+        "players": {
+          "type": "integer",
+          "description": "Number of players (1 to 4)."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+          "description": "Booking date in YYYY-MM-DD format."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Start time in HH:MM 24h format."
+        },
+        "startMinutes": {
+          "type": "integer",
+          "description": "Minutes from midnight (0 to 1410)."
+        },
+        "durationHours": {
+          "type": "number",
+          "description": "Slot duration in hours (0.5 to 8)."
+        },
+        "endMinutes": {
+          "type": "integer",
+          "description": "End time in minutes from midnight."
+        },
+        "dayRateType": {
+          "type": "string",
+          "enum": ["weekday", "weekend"],
+          "description": "Whether Mon-Fri or Sat-Sun rate applies."
+        },
+        "gamingTotal": {
+          "type": "number",
+          "description": "Total gaming fee in INR."
+        },
+        "foodOrder": {
+          "type": "array",
+          "description": "Bounded list of selected snack/combo summary strings (max 15 items)."
+        },
+        "foodTotal": {
+          "type": "number",
+          "description": "Total food and beverage fee in INR."
+        },
+        "grandTotal": {
+          "type": "number",
+          "description": "Total booking amount in INR."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Optional customer game requests or notes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "active", "completed", "cancelled"],
+          "description": "Lifecycle status of the booking."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web", "walkin"],
+          "description": "Whether created by customer online or owner walk-in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "bookingRef",
+        "slotId",
+        "customerName",
+        "customerPhone",
+        "stationId",
+        "stationLabel",
+        "players",
+        "date",
+        "startTime",
+        "startMinutes",
+        "durationHours",
+        "endMinutes",
+        "dayRateType",
+        "gamingTotal",
+        "foodOrder",
+        "foodTotal",
+        "grandTotal",
+        "notes",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicSlot": {
+      "title": "PublicSlot",
+      "description": "Non-PII slot occupancy record used by the customer Slot Maker to prevent double bookings.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+          "description": "Slot date in YYYY-MM-DD."
+        },
+        "stationId": {
+          "type": "string",
+          "enum": ["ps5-43", "ps5-55", "steering-wheel", "carrom"],
+          "description": "Gaming station identifier."
+        },
+        "startMinutes": {
+          "type": "integer",
+          "description": "Minutes from midnight."
+        },
+        "durationHours": {
+          "type": "number",
+          "description": "Slot duration in hours."
+        },
+        "endMinutes": {
+          "type": "integer",
+          "description": "End minutes from midnight."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "active", "completed", "cancelled"],
+          "description": "Current occupancy status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "date",
+        "stationId",
+        "startMinutes",
+        "durationHours",
+        "endMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized staff/owner UID record for Owner Laptop Console access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Staff Google email."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Staff display label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["email", "label", "createdAt"]
+    },
+    "CafeConfig": {
+      "title": "CafeConfig",
+      "description": "Publicly readable cafe details configurable by the owner.",
+      "type": "object",
+      "properties": {
+        "instagramHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Cafe Instagram handle."
+        },
+        "instagramUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 200,
+          "description": "Full Instagram profile URL."
+        },
+        "openHoursText": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80,
+          "description": "Operating hours display string."
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional live cafe notice."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["instagramHandle", "instagramUrl", "openHoursText", "announcement", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private customer booking details with PII, readable and manageable strictly by the authenticated cafe owner."
+    },
+    "/publicSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/PublicSlot" },
+      "description": "Non-PII time slot occupancy entries paired atomically with bookings so the public Slot Maker knows occupied hours."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Staff/owner UID allowlist managed by the primary owner."
+    },
+    "/cafeConfig/{configId}": {
+      "schema": { "$ref": "#/entities/CafeConfig" },
+      "description": "Public cafe metadata (Instagram link, open hours, notice) editable only by the owner."
+    }
+  }
+}
